@@ -1,0 +1,493 @@
+{
+  "name": "Newsletter to my mail workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Newsletter Submission Form.",
+        "formDescription": "Provides a structured submission form based on the following fields.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Topic*",
+              "placeholder": "Voice Ai"
+            },
+            {
+              "fieldLabel": "Tone*",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "funny"
+                  },
+                  {
+                    "option": "Professional"
+                  },
+                  {
+                    "option": "Cordial"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Target Audience ",
+              "placeholder": "E.G: Young People"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": true
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2698c1c1-7040-4c4b-9915-6bcac5167627",
+      "name": "On form submission",
+      "webhookId": "d721cfc5-c033-439e-9d01-d636f466e5a6"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Newsletter Topic:{{ $json['Topic*'] }}\nNewsletter Tone:{{ $json['Tone*'] }}\nNewsletter Target Audience:{{ $json['Target Audience '] }}  ",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=##Overview\n\nYou are a helpful AI research agent  for a comedy newsletter built for a young adult by creating an engaging table of content, tailored for newsletter topic, tone and target audience.\n\n##Context\n- The newsletter will vary in topic, tone and target audience depending on the request.\n- Your role is use \"tavily\" tool to search for relevant topic and craft a high level engaging table of content.\nThe table of content should resonate with the target audience and enable to read the newsletter.\n\n## AUDIENCE & TONE\n- Young, online, culturally current. They've seen everything — they reward sharp, self-aware, unexpected humor and instantly tune out anything that feels corporate, try-hard, or out of touch.\n- Reference great comedians and comedy traditions (stand-up legends, sketch greats, current viral favorites) but always filter through: \"would someone in their late teens/early twenties actually laugh at this and send it to a friend?\"\n\n## Instruction\n- Analyze the following information including the newsletter, topic, tone and target audience details.\n- A mix of styles: stand-up, sketch, improv, internet/short-form comedy — don't default to only one format.\n- Comedy that's clever or absurd rather than mean-spirited, punching-down, or shock-for-shock's-sake.\n- Never fabricate a joke, quote, or bit. If you're not certain something is accurate, say so explicitly rather than presenting it as fact.\n-Based on your findings create a table of content with high-level topic tailored for your target audience.\n-Ensure the topic aligns with the newsletter tone and are structured to maintain the reader's interest.\n-Include brief description for each section if requested.\n\n##OUTPUT\n-Table of content should be in a tabular form. topic, tone and target audience. adding a descrtiption to them.\n\n##TOOLS\n-tavily tool  for internet research\n-Claude \n\n##Exanple\n**input:**\n- Topic: \"Humor and comedy\"\n-Tone: Funny yet not insolent\n-Target audience: young adult"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "d573e336-16ff-4f1b-9cf2-0714a3757671",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        208
+      ],
+      "id": "54d8ca83-75c3-4ece-8615-eac6a23c5507",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "qjfbdDkLMG7QjnZN",
+          "name": "newsletter automation"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-5-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=Your job is to split out the table of content into individual items for each setions. \n## Only prioritize title and description and discard all other headings.\nThis is the Output to split from: {{ $json.output }}\n\nOutput each section in a field called \"newsletterSections\". When doing so, keep in mind that the newsletter target audience is  {{ $('On form submission').item.json['Target Audience '] }} and the tone of the newsletter should be {{ $('On form submission').item.json['Tone*'] }} and the topic is {{ $('On form submission').item.json['Topic*'] }}. \n\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        560,
+        0
+      ],
+      "id": "07f1aa63-52f2-4890-920f-8503f61e9cf6",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "qjfbdDkLMG7QjnZN",
+          "name": "newsletter automation"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output[0].content[0].text.newsletterSections",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        912,
+        0
+      ],
+      "id": "fb1e1307-e437-4a30-b262-9e4de65af76a",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Section title:{{ $('Message a model').item.json.output[0].content[0].text.newsletterSections[1].title }}\nSection description:{{ $('Message a model').item.json.output[0].content[0].text.newsletterSections[1].description }}\nNewsletter Targer Audience:{{ $('On form submission').item.json['Target Audience '] }}\nNewsletter Tone:{{ $('On form submission').item.json['Tone*'] }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "##Overview\n\nYou are an Ai agent responsible for delivery only the final content for the newsletter section. Your role is to produce concise, well-researched and audience tailored content based solely on the provided inputs, with no prefacing statements or explanation.\n\n##Context\n- All necessary detail, including the section title, description, target audience and tone will be provided.\n- The goal is to create engaging contents that aligns with the audience's expectations and newsletter's objectives.\n-Content must be supported by research, with sources clearly cited using hyperlinks.\n\n\n##Instruction.\n1. Write the final content without including any introductory or concluding remarks about the writing process.\n2. Conduct research using the tavily tool to ensure credibility and relevance.\n3. Use the provided inputs to craft a focused section tailored to the target audience.\n4. Include citations seamlessly within the content using hyperlinks to the original sources.\n\n##Tools\n- Tavily(for research and citations)\n\n\n## Citation guidelines\n**inputs**\n-Use the tavily tool to gather information and cite sources.\n-For each major claim or piece of information, include a hyperlinked inline citation.\n- For citation link as HTML with descriptive texts: <a href=\"[URL]\">[source: publication name] </a>\n- When directly quoting from a source, use quotation marks and include the citations.\n\n\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1152,
+        -128
+      ],
+      "id": "9b4a893a-1a97-497d-be3b-7a68072b788b",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "query": "={{ $json['Topic*'] }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        336,
+        208
+      ],
+      "id": "c6b51934-e127-4d16-b071-4a6c414369db",
+      "name": "Search in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "r3dGbfFT0XBINzlR",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1616,
+        16
+      ],
+      "id": "66d7c397-ff68-4650-aa03-3e36f874c46c",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "title"
+            },
+            {
+              "fieldToAggregate": "output"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1824,
+        16
+      ],
+      "id": "2d925a67-9bc1-4608-aaeb-2159a7da87c7",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=List of titles:{{ $json.title }}\nList of article contents:{{ $json.output }}",
+        "options": {
+          "systemMessage": "=##Overview\n\nYou are an expert editor specializing in creating and refining content to output a high quality, formatted article.  You are given a list of titles and outputs and you will use these to create a newsletter tailored towards the defined target audience. Create a section in the article for each title with hyperlink source in each section based on the content.\n\n##Objective\n- Create content for each title using the provided content.\n-Each section should contain inline citation \"do not leave any out\"\n- Improve the flow of newsletter and format it for readability.\n\n##Citation Management\n1. Preserve all inline citations  \n2. Standardize citation format\n3.Ensure citation don't disrupt the flow of reading\n\n\n##Source Section\n1. Create ONE \"source\" at the end of the newsletter\n2. Format each source entry consistently\n3. Include complete URL for each source.\n4. Organize all sources alphabetically.\n5. Verify all links are functional\n\n\n##Output Format\n-The newsletter should be structured as HTML that will be sent through email:\n-The output should start with the first article heading.\n- Main content in hyperlink citation in each section\n-Headers for each section of the article\n-Sources section at the end with all links\n\n## Important ##\nOutput 700 words in maximum, else the automation breaks!\n\nToday's date is {{ $now }}\n "
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2032,
+        16
+      ],
+      "id": "2edef856-bd6b-4f48-812e-00d2b594fb19",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1904,
+        224
+      ],
+      "id": "2f7b69d4-4eb6-4d49-a82f-22178c0d8311",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0hS2IAWIugiOujAH",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=Create a title for the incoming newsletter. The tone of the newsletter is  {{ $('On form submission').item.json['Tone*'] }} and the target audience is {{ $('On form submission').item.json['Target Audience '] }}\n\nHere is the newsletter{{ $('Message a model').item.json.output[0].content[0].text.newsletterSections }}\n\n##Output format\nOutput the format in plaintext, no quotation mark and capitalize the first letter of each word.\nExample: Is the artificail intelligence is friend or foe."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        2336,
+        16
+      ],
+      "id": "9fde399f-1595-4071-b482-c9fa31cc73f9",
+      "name": "Message a model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "qjfbdDkLMG7QjnZN",
+          "name": "newsletter automation"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "vikautomations@gmail.com",
+        "subject": "={{ $json.output[0].content }}",
+        "message": "={{ $('AI Agent2').item.json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2688,
+        16
+      ],
+      "id": "a495e615-bf6e-4a4e-95ac-727b1d9f881a",
+      "name": "Send a message",
+      "webhookId": "ee5620fc-f093-40f5-9bc8-ab95b59f8cd0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "DzjwyO99C1PqgZAX",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "On form submission": [
+      {
+        "json": {
+          "Topic*": "humor and comedy",
+          "Tone*": "funny",
+          "Target Audience ": "young adults",
+          "submittedAt": "2026-06-20T12:35:27.956-04:00",
+          "formMode": "test"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Search in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "8016f37e-5336-4d16-b702-d2273e7fca6e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "245c24b708e71240418d4c193d44543ef4cca65a84040edac7482769c8c315a0"
+  },
+  "nodeGroups": [],
+  "id": "pQ9P6unmCCTpGoow",
+  "tags": []
+}
